@@ -6,6 +6,7 @@
 
 import pandas as pd
 import numpy as np
+import argparse
 from sklearn.preprocessing import MinMaxScaler
 from config import COL_MAP, METRIC_DIRECTION, WEIGHT_PROFILES, FILTER_CONDITIONS, OUTPUT_CONFIG
 
@@ -91,16 +92,14 @@ def compute_final_scores(score_df):
     return score_df
 
 
-def save_results(score_df):
+def save_results(score_df, output_file, include_norm_cols=False):
     """保存结果"""
-    output_file = OUTPUT_CONFIG['output_file']
-    
     # 是否包含归一化列
-    if OUTPUT_CONFIG.get('include_norm_cols', False):
+    if include_norm_cols:
         output_df = score_df
     else:
         output_df = score_df[[c for c in score_df.columns if not c.endswith('_norm')]]
-    
+
     output_df.to_csv(output_file, index=False)
     print(f"\n💾 结果已保存至: {output_file}")
     print(f"   共 {len(output_df)} 条记录，{len(output_df.columns)} 个字段")
@@ -108,12 +107,35 @@ def save_results(score_df):
 
 def main():
     """主函数"""
+    parser = argparse.ArgumentParser(
+        description="策略评分系统 - 生成评分（支持通过命令行指定输入/输出 CSV）"
+    )
+    parser.add_argument(
+        "--input",
+        "-i",
+        default=OUTPUT_CONFIG["input_file"],
+        help="回测汇总 CSV 路径（默认读取 config.py -> OUTPUT_CONFIG['input_file']）",
+    )
+    parser.add_argument(
+        "--output",
+        "-o",
+        default=OUTPUT_CONFIG["output_file"],
+        help="输出评分 CSV 路径（默认写入 config.py -> OUTPUT_CONFIG['output_file']）",
+    )
+    parser.add_argument(
+        "--include-norm-cols",
+        action="store_true",
+        default=OUTPUT_CONFIG.get("include_norm_cols", False),
+        help="是否在输出 CSV 中包含 *_norm 归一化中间列（默认沿用 config.py）",
+    )
+    args = parser.parse_args()
+
     print("=" * 60)
     print("策略评分系统 - 生成评分")
     print("=" * 60)
     
     # 1. 加载数据
-    df = load_data(OUTPUT_CONFIG['input_file'])
+    df = load_data(args.input)
     
     # 2. 硬筛选
     print("\n【硬筛选】")
@@ -128,7 +150,7 @@ def main():
     score_df = compute_final_scores(score_df)
     
     # 5. 保存结果
-    save_results(score_df)
+    save_results(score_df, output_file=args.output, include_norm_cols=args.include_norm_cols)
     
     print("\n✅ 完成！")
 

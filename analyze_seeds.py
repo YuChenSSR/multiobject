@@ -6,12 +6,14 @@
 
 import pandas as pd
 import json
+import argparse
 from config import WEIGHT_PROFILES, DISPLAY_COLS, OUTPUT_CONFIG
 
 
-def load_scored_data():
+def load_scored_data(file_path=None):
     """加载评分数据"""
-    file_path = OUTPUT_CONFIG['output_file']
+    if file_path is None:
+        file_path = OUTPUT_CONFIG['output_file']
     df = pd.read_csv(file_path)
     print(f"📂 加载评分数据: {len(df)} 条记录")
     return df
@@ -195,22 +197,51 @@ def custom_filter(df):
 
 def main():
     """主函数"""
+    parser = argparse.ArgumentParser(
+        description="策略评分系统 - 分析工具（支持通过命令行指定评分表 CSV）"
+    )
+    parser.add_argument(
+        "--input",
+        "-i",
+        default=OUTPUT_CONFIG["output_file"],
+        help="评分表 CSV 路径（默认读取 config.py -> OUTPUT_CONFIG['output_file']）",
+    )
+    parser.add_argument(
+        "--top-n",
+        type=int,
+        default=5,
+        help="每个画像展示的 Top N（默认 5）",
+    )
+    parser.add_argument(
+        "--export-profile",
+        default="defensive",
+        choices=list(WEIGHT_PROFILES.keys()),
+        help="导出最优配置时使用的画像（默认 defensive）",
+    )
+    parser.add_argument(
+        "--export-rank",
+        type=int,
+        default=1,
+        help="导出第几名的配置（默认 1）",
+    )
+    args = parser.parse_args()
+
     print("=" * 60)
     print("策略评分系统 - 分析工具")
     print("=" * 60)
     
     # 加载数据
-    df = load_scored_data()
+    df = load_scored_data(args.input)
     
     # 展示各配置 Top 5
     for profile_key in WEIGHT_PROFILES:
-        show_top_strategies(df, profile_key, 5)
+        show_top_strategies(df, profile_key, args.top_n)
     
     # 找全能选手
     find_all_rounders(df)
     
     # 导出防守型最优配置
-    export_best_config(df, 'defensive', rank=1)
+    export_best_config(df, args.export_profile, rank=args.export_rank)
     
     # 可选：进入交互模式
     # interactive_analysis(df)

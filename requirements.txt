@@ -6,4 +6,6 @@ scikit-learn>=1.2
 # 可选：启用 weights.yaml 覆盖权重配置（config.py 自动读取）
 PyYAML>=6.0
 
-
+# 可视化仪表板（visualize_dashboard.py）
+dash>=2.14
+plotly>=5.18
